@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caption accuracy checker: compare SRT or VTT captions with a corrected copy</title>
+<meta name="description" content="How accurate are your automatic captions? Add the SRT or VTT file and a few minutes you corrected by hand. See the percentage and every difference with its time. Free, and your files stay in your browser.">
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f4;--panel:#fff;--ink:#17201c;--soft:#515d57;--line:#c3cbc6;--field:#79857f;--act:#0b5c4a;--acton:#fff;--bad:#a3260f;--good:#0b5c4a;--tint:#e6efea}
+@media (prefers-color-scheme:dark){:root{--bg:#121715;--panel:#1a211e;--ink:#eaf0ec;--soft:#aab7b0;--line:#3a4540;--field:#7f8d86;--act:#7fd6bd;--acton:#08211a;--bad:#ff9d87;--good:#7fd6bd;--tint:#21302a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:62rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1{font-size:clamp(1.7rem,4.5vw,2.5rem);line-height:1.15;margin:0 0 .6rem;max-width:22ch;text-wrap:balance}
+h2{font-size:1.25rem;margin:2.5rem 0 .6rem}
+p{max-width:68ch;margin:.5rem 0}
+a{color:var(--act)}
+.soft{color:var(--soft)}
+details{margin:1rem 0 0;max-width:68ch}summary{cursor:pointer;font-weight:650;color:var(--act)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-top:1.5rem}
+.two>div{min-width:0}
+label.top{font-weight:650;display:block}
+.hint{color:var(--soft);font-size:.92rem;margin:.1rem 0 .5rem;min-height:2.9em}
+textarea{width:100%;height:13rem;padding:.7rem;border:1px solid var(--field);border-radius:4px;background:var(--panel);color:var(--ink);font:.88rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
+input[type=file]{max-width:100%;margin-top:.5rem;color:var(--ink);font:inherit;font-size:.92rem}
+.row{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;margin-top:1.1rem}
+select,button{font:inherit;padding:.6rem 1rem;border-radius:4px;border:1px solid var(--field);background:var(--panel);color:var(--ink);max-width:100%}
+button{cursor:pointer}
+button.main{background:var(--act);color:var(--acton);border-color:var(--act);font-weight:650}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+#out{margin-top:2.2rem;border-top:3px solid var(--ink);padding-top:1.4rem}
+#out:empty{display:none}
+.msg{border-left:4px solid var(--bad);padding:.4rem .9rem;background:var(--panel)}
+.note{border-left:4px solid var(--act);padding:.4rem .9rem;background:var(--tint);max-width:68ch}
+.nums{display:grid;grid-template-columns:auto 1fr;gap:.2rem 2.5rem;align-items:start}
+.big{font-size:clamp(3rem,10vw,4.6rem);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:.45rem .8rem .45rem 0;border-bottom:1px solid var(--line)}
+td.t{font-variant-numeric:tabular-nums;white-space:nowrap}
+td{overflow-wrap:anywhere}
+del{color:var(--bad)}ins{color:var(--good);font-weight:650}
+@media(max-width:44rem){.two,.nums{grid-template-columns:1fr}.hint{min-height:0}main{padding-top:1.5rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>How accurate are your captions?</h1>
+<p>Add the caption file, and a part of it that a person has corrected. You get the percentage of words that are right, and a list of every difference with its time in the video.</p>
+<p class="soft">Free, no account. The files are read inside this page and are not sent anywhere. The example below is made up.</p>
+
+<details><summary>How to make the corrected copy</summary>
+<ol>
+<li>Copy about five minutes of lines from the caption file, with their times, into box 2. If the file writes each line two or three times, as .vtt files of automatic YouTube captions can, copy the transcript shown next to the video instead, with its times.</li>
+<li>Play that part of the recording. Correct every word that is wrong, missing or extra. Leave the times as they are.</li>
+<li>Put the whole caption file in box 1 and check. With times in both boxes, the page compares the right place, also when the same words are said twice.</li>
+</ol></details>
+
+<div class="two">
+<div>
+<label class="top" for="cap">1. Captions to check</label>
+<p class="hint" id="caph">The automatic captions, as an SRT, VTT or SBV file. Text copied from a transcript also works.</p>
+<textarea id="cap" spellcheck="false" aria-describedby="caph"></textarea>
+<input type="file" id="capf" accept=".srt,.vtt,.sbv,.txt,text/plain,text/vtt" aria-label="Choose the caption file to check">
+</div>
+<div>
+<label class="top" for="ref">2. The corrected copy</label>
+<p class="hint" id="refh">What was really said. Five minutes from the middle is enough to start. The steps are above.</p>
+<textarea id="ref" spellcheck="false" aria-describedby="refh"></textarea>
+<input type="file" id="reff" accept=".srt,.vtt,.sbv,.txt,text/plain,text/vtt" aria-label="Choose the corrected file">
+</div>
+</div>
+<div class="row">
+<label>Corrected copy covers
+<select id="mode"><option value="auto">Find out automatically</option><option value="whole">The whole recording</option><option value="part">Only a part</option></select></label>
+<label><input type="checkbox" id="skip" checked> Leave out [sounds in brackets] and speaker names</label>
+</div>
+<div class="row">
+<button class="main" id="go" type="button">Check the captions</button>
+<button id="clear" type="button">Clear both boxes</button>
+</div>
+
+<section id="out" aria-live="polite" aria-label="Result"></section>
+
+<h2>Need captions for a recording?</h2>
+<p>We made this page, and we also make a transcription tool that writes SRT and VTT files and lists the lines to check by ear. That list does not catch every mistake. This page is free. The tool is paid by the minute of audio, and running it needs an account at Apify, the store it is sold in. <a href="https://apify.com/nexus-tools/audio-video-transcription">See the tool and run its sample</a>.</p>
+
+<h2>How the number is made</h2>
+<p>The page finds the smallest set of changes that turns the captions into the corrected copy: a wrong word, a missing word, or an extra word. "sigh lem" for "xylem" is two changes: one wrong word and one extra. Accuracy is 100% minus those changes divided by the number of words in the corrected copy. Speech researchers call the second part the word error rate.</p>
+<p>The first number ignores capitals and punctuation. The second one counts them. Companies and universities do not all count the same way, so ask which one a target means.</p>
+<p>Times inside a caption line are estimates, usually within a second or two.</p>
+
+<h2>What the number cannot tell you</h2>
+<ul>
+<li>It is not a legal answer. The <a href="https://www.ada.gov/resources/2024-03-08-web-rule/">US Department of Justice page on the ADA web rule</a> asks for captions and gives no percentage there.</li>
+<li>One wrong name or a missing "not" counts the same as a wrong "the". Read the list, not only the number.</li>
+<li>It does not check timing, line length, or sounds that should be described.</li>
+<li>"20" and "twenty" count as different words. So do "Mr" and "mister", or "color" and "colour".</li>
+<li>A few minutes describe that part only. Check a second part if the speaker or the room changes.</li>
+<li>It needs spaces between words, so it does not work for Japanese, Chinese or Thai.</li>
+<li>We checked the counting with the automatic caption lines of eight real YouTube videos, 12 to 55 minutes long, and the captions people corrected for them. We have not yet tried a long automatic .vtt file saved straight from YouTube, or a file from Zoom. If a result looks wrong, read the list before you trust the number.</li>
+</ul>
+</main>
+
+<script id="core">
+"use strict";
+const STAMP="(?:\\d+:)?\\d+:\\d+(?:[,.]\\d+)?";
+const CUE=new RegExp("^\\s*("+STAMP+")\\s*-->\\s*("+STAMP+")");
+const SBV=/^\s*(\d+:\d\d:\d\d\.\d{1,3}),(\d+:\d\d:\d\d\.\d{1,3})\s*$/;
+const ALONE=/^\s*((?:\d+:)?\d{1,3}:\d\d)\s*$/,LEAD=/^\s*((?:\d+:)?\d{1,3}:\d\d)\s+(?=\S)/;
+const cueAt=l=>CUE.exec(l)||SBV.exec(l);
+const TAG=/<\/?[A-Za-z][^<>]*>|<[\d:.]+>/g;
+const ENT={amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:" ",lrm:"",rlm:""};
+const MAX_CELLS=4e8;
+
+function secs(s){return s.replace(",",".").split(":").reduce((t,p)=>t*60+parseFloat(p),0)}
+function clean(s){
+  return s.replace(/\[br\]/gi," ").replace(TAG,"").replace(/\{\\[^}]*\}/g,"")
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,(m,e)=>{
+      if(e[0]==="#"){const n=/^#x/i.test(e)?parseInt(e.slice(2),16):parseInt(e.slice(1),10);return n>0&&n<0x110000?String.fromCodePoint(n):m}
+      return e.toLowerCase() in ENT?ENT[e.toLowerCase()]:m});
+}
+/* A transcript copied from a page: a time alone on its line, or at the start of each line. */
+function copied(L){
+  const full=L.filter(l=>l.trim()),alone=full.filter(l=>ALONE.test(l)).length,lead=full.filter(l=>LEAD.test(l)).length;
+  const re=alone>=2?ALONE:lead>=3&&lead>=full.length*0.6?LEAD:null;if(!re)return null;
+  const cues=[];let c=null;
+  for(const l of full){
+    const m=re.exec(l);
+    if(m){const t=secs(m[1]);if(c&&c.start!==null&&t<c.start)return null;if(c)c.end=c.start===null?null:t;cues.push(c={start:t,end:t+3,lines:[]});if(re===LEAD)c.lines.push(clean(l.replace(re,"")).trim())}
+    else{if(!c)cues.push(c={start:0,end:0,lines:[]});c.lines.push(clean(l).trim())}
+  }
+  return{timed:true,cues:cues.filter(c=>c.lines.length),rolled:0};
+}
+/* Two copies of one line, of which only one was corrected: at least half of the words are the same, in the same order. */
+function alike(a,b){
+  const x=a.toLowerCase().split(/\s+/),y=b.toLowerCase().split(/\s+/);if(!b||Math.max(x.length,y.length)>60)return false;
+  let p=new Array(y.length+1).fill(0);
+  for(const w of x){const q=[0];y.forEach((v,j)=>q.push(w===v?p[j]+1:Math.max(p[j+1],q[j])));p=q}
+  return p[y.length]>=Math.max(x.length,y.length)/2;
+}
+/* A caption file, or plain text, as [{start,end,lines}]. Plain text has start null. */
+function parse(text){
+  const L=text.replace(/^\uFEFF/,"").split(/\r\n|\r|\n/);
+  const at=[];L.forEach((l,i)=>{if(cueAt(l))at.push(i)});
+  if(!at.length){
+    if(/^\s*WEBVTT/.test(text))return{timed:false,cues:[],rolled:0};
+    const pasted=copied(L);if(pasted)return pasted;
+    return{timed:false,cues:L.filter(l=>l.trim()).map(l=>({start:null,end:null,lines:[clean(l).trim()]})),rolled:0};
+  }
+  const cues=[];
+  at.forEach((i,k)=>{
+    const last=k===at.length-1;let b=L.slice(i+1,last?L.length:at[k+1]);
+    if(!last&&b.length){
+      const up=b[b.length-1].trim(),before=i?L[i-1].trim():"";
+      const spaced=b.length>=2&&!b[b.length-2].trim();
+      if(up&&(spaced||(/^\d+$/.test(before)&&up===String(+before+1))))b=b.slice(0,-1);
+    }
+    let note=false;const keep=[];
+    b.forEach((l,n)=>{
+      if(!l.trim())note=false;
+      else if((n===0||!b[n-1].trim())&&/^(NOTE|STYLE|REGION)(\s|$)/.test(l))note=n>0;
+      if(!note){const c=clean(l).trim();if(c)keep.push(c)}
+    });
+    const m=cueAt(L[i]);cues.push({start:secs(m[1]),end:secs(m[2]),lines:keep});
+  });
+  /* Some automatic files repeat the last line of one caption at the top of the next. */
+  let shown="",hits=0,odd=0,end=0;
+  const less=cues.map(c=>{
+    let ls=c.lines;
+    if(ls.length&&ls[0]===shown){hits++;ls=ls.slice(1)}
+    /* One line alone after a silence is new speech, even when it sounds like the line before. */
+    else if(ls.length&&(ls.length>1||c.start-end<0.1)&&alike(ls[0],shown))odd++;
+    end=c.end;
+    if(ls.length)shown=ls[ls.length-1];
+    return{start:c.start,end:c.end,lines:ls}});
+  const rolled=hits>=3&&hits>=cues.length*0.3;
+  return{timed:true,cues:rolled?less:cues,rolled:rolled?hits:0,odd:hits>=3&&hits+odd>=cues.length*0.3?odd:0};
+}
+/* "Jon McLoone:" at the start of several lines is a label, unless the other text has the same words spoken. */
+const LABEL=/^\s*(?:[-–]\s*)?((?:\p{Lu}[\p{L}\p{M}\p{N}.'’-]*|d[aeiu]|del|van|von|der|bin|al)(?: (?:\p{Lu}[\p{L}\p{M}\p{N}.'’-]*|d[aeiu]|del|van|von|der|bin|al)){0,3}):(?=\s|$)/u;
+function labels(doc,other){
+  const n=new Map();
+  for(const c of doc.cues)for(const l of c.lines){const m=LABEL.exec(l);if(m)n.set(m[1],(n.get(m[1])||0)+1)}
+  const out=new Set();if(!n.size)return out;
+  const plain=x=>" "+x.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim()+" ";
+  const said=plain(other.cues.map(c=>c.lines.map(l=>l.replace(LABEL,"")).join(" ")).join(" "));
+  for(const[k,v]of n)if(v>=(k.includes(" ")?2:3)&&said.split(plain(k)).length-1<v/2)out.add(k);
+  return out;
+}
+function strip(line,left,names){
+  const cut=(re,to)=>{line=line.replace(re,m=>{if(/[\p{L}\p{N}]/u.test(m))left.n++;return to})};
+  cut(/\[[^\[\]]{0,200}\]/g," ");
+  cut(/^\s*[-–]?\s*\([^()]*\)\s*$/," ");
+  line=line.replace(/^\s*(?:[-–]\s*)?>>+\s*/,"");
+  const name=x=>{left.n++;if(left.names)left.names.set(x,(left.names.get(x)||0)+1)};
+  const m=names&&names.size?LABEL.exec(line):null;if(m&&names.has(m[1])){name(m[1]);return line.slice(m[0].length)}
+  return line.replace(/^\s*(?:[-–]\s*)?(\p{Lu}[\p{Lu}\d .'-]{1,30}|[Ss]peaker \d+):(?=\s|$)/u,(x,g)=>{name(g.trim());return" "});
+}
+/* Words with a time and the place in the text. plain: no capitals or punctuation. */
+function tokens(doc,skip,left,names){
+  const plain=[],full=[];let at=-1;
+  for(const c of doc.cues){at++;const cue=at;
+    let ls=c.lines;
+    if(skip)ls=ls.map(l=>strip(l,left,names));
+    const raw=ls.join(" ").normalize("NFKC").replace(/[\u2018\u2019\u02BC]/g,"'").replace(/[\u201C\u201D]/g,'"');
+    const add=(out,list,key)=>list.forEach((w,i)=>out.push({k:key(w),w,c:cue,t:c.start===null?null:c.start+Math.max(0,c.end-c.start)*i/list.length}));
+    const s=raw.replace(/(\d),(?=\d{3}(?!\d))/g,"$1");
+    add(plain,s.match(/[\p{L}\p{M}\p{N}_]+(?:'[\p{L}\p{M}\p{N}_]+)*/gu)||[],w=>w.toLowerCase());
+    add(full,raw.split(/\s+/).filter(w=>/[\p{L}\p{N}]/u.test(w)),w=>w);
+  }
+  return{plain,full};
+}
+/* Smallest number of changes. part: words of hyp before and after the match are free. */
+function align(ref,hyp,part){
+  const n=ref.length,m=hyp.length;
+  if(n*m>MAX_CELLS)throw new Error("too long");
+  const id=new Map(),num=x=>{let v=id.get(x.k);if(v===undefined)id.set(x.k,v=id.size);return v};
+  const a=Int32Array.from(ref,num),b=Int32Array.from(hyp,num);
+  const W=m+1,tr=new Uint8Array(Math.ceil((n+1)*W/4)); /* 0 diagonal, 1 missing, 2 extra */
+  let p=new Int32Array(W),q=new Int32Array(W);
+  if(!part)for(let j=1;j<=m;j++){p[j]=j;tr[j>>2]|=2<<((j&3)*2)}
+  for(let i=1;i<=n;i++){
+    q[0]=i;let z=i*W;tr[z>>2]|=1<<((z&3)*2);
+    const ai=a[i-1];
+    for(let j=1;j<=m;j++){
+      z++;const d=p[j-1]+(ai===b[j-1]?0:1),u=p[j]+1,l=q[j-1]+1;
+      let v=d,o=0;if(u<v){v=u;o=1}if(l<v){v=l;o=2}
+      q[j]=v;if(o)tr[z>>2]|=o<<((z&3)*2);
+    }
+    [p,q]=[q,p];
+  }
+  let alt=null;
+  let j=m;if(part){j=0;for(let k=1;k<=m;k++)if(p[k]<p[j])j=k;
+    /* A wrong last word reads better as "wrong" than as "missing". */
+    if(j<m&&p[j+1]===p[j]&&a[n-1]!==b[j-1])j++;
+    /* Is there a second place, well away from this one, with much the same words? */
+    let k2=-1;const far=Math.max(4,n*0.6);for(let k=1;k<=m;k++)if(Math.abs(k-j)>=far&&(k2<0||p[k]<p[k2]))k2=k;
+    if(n>=8&&k2>0&&p[k2]<=n*0.5)alt={end:k2,edits:p[k2]};}
+  const edits=p[j],end=j,ops=[];let i=n;
+  while(i>0||(j>0&&!part)){
+    const z=i*W+j,o=i===0?2:j===0?1:(tr[z>>2]>>((z&3)*2))&3;
+    if(o===0){i--;j--;ops.push([a[i]===b[j]?"=":"wrong",i,j])}
+    else if(o===1){i--;ops.push(["missing",i,j])}
+    else{j--;ops.push(["extra",i,j])}
+  }
+  ops.reverse();
+  return{edits,from:j,to:end,ops,alt};
+}
+function check(capText,refText,opt){
+  const A=parse(capText),B=parse(refText),leftA={n:0,names:new Map()},leftB={n:0,names:new Map()};
+  const cap=tokens(A,opt.skip,leftA,labels(A,B)),ref=tokens(B,opt.skip,leftB,labels(B,A));
+  /* What was left out as a speaker name is shown, so a spoken word that looks like a name cannot vanish unseen. */
+  const names=[];for(const[box,l]of[[1,leftA],[2,leftB]])for(const[name,n]of l.names)names.push({box,name,n});
+  if(!cap.plain.length)return{error:"There are no words in box 1. Add the captions you want to check."};
+  if(!ref.plain.length)return{error:"There are no words in box 2. Add the text a person corrected."};
+  const all=capText+refText,cjk=(all.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/gu)||[]).length;
+  if(cjk>20&&cjk>(all.match(/\p{L}/gu)||[]).length*0.2)return{error:"This page counts words by the spaces between them, so it cannot check this language."};
+  const N=ref.plain.length,M=cap.plain.length;
+  /* With times in both boxes, the time says where the corrected part belongs. */
+  const both=A.timed&&B.timed,c0=cap.plain[0].t,c1=cap.plain[M-1].t,r0=ref.plain[0].t,r1=ref.plain[N-1].t;
+  const inside=both&&r0>=c0-5&&r1<=c1+5,span=both?r1-r0:0;
+  /* Box 2 that reaches both ends of the captions covers it all, however many words a person left out. */
+  const ends=both?Math.min(60,(c1-c0)*0.05):0,covers=both&&r0-c0<=ends&&c1-r1<=ends;
+  const part=opt.mode==="part"||(opt.mode!=="whole"&&!covers&&(M>N*1.15+20||(inside&&(r0-c0>20||c1-r1>20))));
+  if(N*M>MAX_CELLS||ref.full.length*cap.full.length>MAX_CELLS)return{error:"These files are too long to compare in a browser. Put a shorter part, such as 10 minutes, in box 2."};
+  let r=null,byTime=false,moved=null,maybe=null,there,shifted=null;
+  const pad=Math.min(15,Math.max(3,span/2)),near=x=>x.t>=r0-pad&&x.t<=r1+pad;
+  /* How many changes the captions need at the times that box 2 gives. null: no caption words there. */
+  const atTimes=()=>{const P=cap.plain.filter(near);return P.length?{P,q:align(ref.plain,P,true)}:null};
+  if(part&&inside){
+    there=atTimes();
+    if(there&&there.q.edits<=N*0.5){r=there.q;byTime=true;
+      /* A clock in box 2 that is 20 or 30 seconds off cuts the place short. Look a little wider, and say so if the words fit better there. */
+      if(r.edits>1){const W=span/2+pad,P2=cap.plain.filter(x=>x.t>=r0-W&&x.t<=r1+W);
+        if(P2.length>there.P.length){const q2=align(ref.plain,P2,true);
+          if(q2.edits<=r.edits-2&&q2.to>q2.from)shifted={from:P2[q2.from].t,to:P2[q2.to-1].t,acc:Math.max(0,1-q2.edits/N),boxFrom:r0,boxTo:r1}}}
+      cap.plain=there.P;cap.full=cap.full.filter(near)}
+  }
+  if(!r){
+    r=align(ref.plain,cap.plain,part);
+    /* Found by the words at another place than the times of box 2 say: show both, never only the better one. */
+    if(both&&r.to>r.from){const mf=cap.plain[r.from].t,mt=cap.plain[r.to-1].t;
+      if(mt<r0-pad||mf>r1+pad){if(there===undefined)there=atTimes();
+        const none=!there||!cap.plain.some(x=>x.t>=r0&&x.t<=r1);
+        moved={boxFrom:r0,boxTo:r1,from:mf,to:mt,acc:none?0:Math.max(0,1-there.q.edits/N),none,capEnd:c1}}}
+    if(part&&r.to>r.from){const lo=cap.plain[r.from].c-1,hi=cap.plain[r.to-1].c+1;cap.full=cap.full.filter(x=>x.c>=lo&&x.c<=hi)}
+    if(!part&&M>N*1.01+8){const q=align(ref.plain,cap.plain,true);if(r.edits-q.edits>=Math.max(8,N*0.02))maybe=Math.max(0,1-q.edits/N)}
+  }
+  const f=align(ref.full,cap.full,part);
+  const twin=!byTime&&!moved&&r.alt?{acc:Math.max(0,1-r.alt.edits/N),time:cap.plain[r.alt.end-1].t,word:r.alt.end}:null;
+  const S={wrong:0,missing:0,extra:0};let same=0;const groups=[];let g=null;
+  for(const[o,i,j]of r.ops){
+    if(o==="="){same++;g=null;continue}
+    S[o]++;
+    if(!g){g={r0:i,r1:i,h0:j,h1:j};groups.push(g)}
+    if(o!=="extra")g.r1=i+1;
+    if(o!=="missing")g.h1=j+1;
+  }
+  const txt=(L,a,b)=>L.slice(Math.max(0,a),b).map(x=>x.w).join(" ");
+  const when=x=>{
+    const c=cap.plain,near=c[Math.min(x.h0,c.length-1)],rr=ref.plain[Math.min(x.r0,N-1)];
+    return near.t!==null?near.t:rr.t};
+  const list=groups.map(x=>({time:when(x),word:x.r0+1,cap:txt(cap.plain,x.h0,x.h1),ref:txt(ref.plain,x.r0,x.r1),
+    before:txt(ref.plain,x.r0-4,x.r0),after:txt(ref.plain,x.r1,x.r1+4)}));
+  const c=new Map();for(const x of list)if(x.cap&&x.ref){const k=JSON.stringify([x.cap.toLowerCase(),x.ref.toLowerCase()]);const v=c.get(k)||{cap:x.cap,ref:x.ref,n:0};v.n++;c.set(k,v)}
+  const again=[...c.values()].filter(x=>x.n>1).sort((x,y)=>y.n-x.n).slice(0,8);
+  const T=cap.plain.slice(r.from,r.to);
+  return{words:N,capWords:M,edits:r.edits,same,...S,acc:Math.max(0,1-r.edits/N),
+    full:Math.max(0,1-f.edits/ref.full.length),fullEdits:f.edits,part,byTime,timesOff:!!moved,moved,shifted,maybe,twin,auto:opt.mode==="auto"||!opt.mode,
+    from:T.length&&T[0].t!==null?T[0].t:null,to:T.length&&T[0].t!==null?T[T.length-1].t:null,
+    list,again,left:leftA.n+leftB.n,names,rolled:A.rolled+B.rolled,odd:B.odd||0,timed:A.timed||B.timed};
+}
+function clock(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,"0");return h?h+":"+String(m).padStart(2,"0")+":"+x:m+":"+x}
+/* Never rounds up to a target that was not reached. */
+function pct(x){return(Math.floor(x*1000+1e-9)/10).toFixed(1)+"%"}
+function csv(R){
+  const q=v=>{v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+  return"\uFEFF"+[["time","caption says","corrected copy says","before","after"],...R.list.map(x=>[x.time===null?"word "+x.word:clock(x.time),x.cap,x.ref,x.before,x.after])].map(r=>r.map(q).join(",")).join("\r\n")+"\r\n";
+}
+</script>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),SHOW=200;
+const CAP=`1
+00:00:00,000 --> 00:00:04,000
+welcome back everyone today we look at how
+
+2
+00:00:04,000 --> 00:00:08,000
+plants move water from the roots to the leaves
+
+3
+00:00:08,000 --> 00:00:12,500
+the tissue that does this is called sigh lem
+
+4
+00:00:12,500 --> 00:00:17,000
+it is made of dead cells that form long tubes
+
+5
+00:00:17,000 --> 00:00:22,000
+water is pulled up it is pushed from below
+
+6
+00:00:22,000 --> 00:00:27,000
+so remember sigh lem carries water and flow m carries sugar
+
+7
+00:00:27,000 --> 00:00:31,000
+the quiz on friday covers chapters four and nine`;
+const REF=`1
+00:00:00,000 --> 00:00:04,000
+Welcome back, everyone. Today we look at how
+
+2
+00:00:04,000 --> 00:00:08,000
+plants move water from the roots to the leaves.
+
+3
+00:00:08,000 --> 00:00:12,500
+The tissue that does this is called xylem.
+
+4
+00:00:12,500 --> 00:00:17,000
+It is made of dead cells that form long tubes.
+
+5
+00:00:17,000 --> 00:00:22,000
+Water is pulled up. It is not pushed from below.
+
+6
+00:00:22,000 --> 00:00:27,000
+So remember: xylem carries water, and phloem carries sugar.
+
+7
+00:00:27,000 --> 00:00:31,000
+The quiz on Friday covers chapters four and five.`;
+const own=()=>$("cap").value!==CAP&&$("ref").value!==REF;
+function el(t,x,c){const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e}
+function say(t){$("out").replaceChildren(el("p",t,"msg"))}
+function table(head,rows){
+  const s=el("div",undefined,"scroll"),t=el("table"),h=el("tr");
+  head.forEach(x=>{const c=el("th",x);c.scope="col";h.append(c)});
+  const a=el("thead"),b=el("tbody");a.append(h);
+  rows.forEach(r=>{const tr=el("tr");r.forEach((x,i)=>{const d=el("td",undefined,i?"":"t");d.append(x);tr.append(d)});b.append(tr)});
+  t.append(a,b);s.append(t);return s}
+const plural=(n,w)=>n.toLocaleString("en")+" "+w+(n===1?"":"s");
+function draw(R){
+  const o=$("out"),k=[];
+  if(R.error)return say(R.error);
+  k.push(el("h2",own()?"Result":"Result for the made-up example"));
+  const n=el("div",undefined,"nums"),l=el("div"),r=el("div");
+  l.append(el("div",pct(R.acc),"big"),el("div","of the words are right","soft"));
+  r.append(el("p",`${pct(R.full)} if capitals and punctuation count too.`));
+  r.append(el("p",`${plural(R.edits,"change")} needed in ${plural(R.words,"word")}: ${R.wrong} wrong, ${R.missing} missing, ${R.extra} extra.`));
+  r.append(el("p",`For this many words, 99% allows ${plural(Math.floor(R.words*0.01+1e-9),"change")} and 97% allows ${Math.floor(R.words*0.03+1e-9)}.`));
+  const u=el("p",undefined,"soft"),a=el("a","one university's guide");a.href="https://www.washington.edu/accessibility/academic-course-content-action-team/video-audio-report/";
+  u.append("99% and 97% are the targets in ",a,". Yours may differ.");r.append(u);n.append(l,r);k.push(n);
+  if(R.acc<0.4)k.push(el("p","The two texts share few words. Check that both come from the same part of the same recording, and that the boxes are not swapped.","msg"));
+  if(R.odd)k.push(el("p",`Do not use this number yet. Box 2 writes its lines more than once, and in ${plural(R.odd,"place")} two copies of a line are not the same. The copies that differ were counted as extra speech, so the number is probably too low. Correct every copy of the line, or put the transcript shown next to the video, with its times, in box 2 and correct that.`,"msg"));
+  if(R.moved){const m=R.moved,box=`${clock(m.boxFrom)} to ${clock(m.boxTo)}`,got=`${clock(m.from)} to ${clock(m.to)}`;
+    k.push(el("p",`Check the place. Box 2 has the times ${box}, but its words were found in the captions at ${got}, and the result above is for ${got}. `
+      +(m.none?(m.boxFrom>m.capEnd?`The captions end at ${clock(m.capEnd)}, so they have no words at ${box}.`:`The captions have no words at ${box}.`)+` If you corrected the lines at ${clock(m.boxFrom)}, the captions miss that part completely.`
+        :`At ${box} the captions are ${pct(m.acc)} right. If you corrected the lines at ${clock(m.boxFrom)}, that second number is your result.`)
+      +` If box 2 is your own clip with its own clock, the result above is the right one.`,"msg"))}
+  if(R.shifted){const m=R.shifted,box=`${clock(m.boxFrom)} to ${clock(m.boxTo)}`,got=`${clock(m.from)} to ${clock(m.to)}`;
+    k.push(el("p",`Check the place. The result above is for the times in box 2, ${box}. The words of box 2 fit the captions better at ${got}: ${pct(m.acc)} right there, against ${pct(R.acc)} above. If the clock of box 2 is a little off, ${pct(m.acc)} is your result. If you corrected exactly the lines at ${clock(m.boxFrom)}, the number above stands.`,"msg"))}
+  if(R.part)k.push(el("p",`Only a part was compared${R.from!==null?`, from ${clock(R.from)} to ${clock(R.to)}`:""}: box 2 has ${plural(R.words,"word")} and the captions have ${R.capWords.toLocaleString("en")}. Extra caption words before and after that part are not counted.`+(R.auto?" If box 2 covers the whole recording, choose that above and check again.":""),"note"));
+  if(R.twin)k.push(el("p",`The same words are in the captions at a second place, which ends near ${R.twin.time===null?"word "+R.twin.word.toLocaleString("en"):clock(R.twin.time)} (${pct(R.twin.acc)} there). If you corrected that place, this result is for the wrong one. Put the corrected lines with their times in box 2, or only that part of the captions in box 1.`,"msg"));
+  if(R.maybe!==null)k.push(el("p",`The captions have ${plural(R.capWords-R.words,"word")} more than box 2, mostly before or after it, and they are counted as extra. If box 2 covers only a part, choose "Only a part" above: that gives ${pct(R.maybe)}.`,"msg"));
+  if(own()&&R.words<600)k.push(el("p",`This is a short sample. One word moves the number by ${(100/R.words).toFixed(R.words<100?1:2)} points. About five minutes of speech gives a steadier number.`,"note"));
+  if(R.rolled&&!R.odd)k.push(el("p","The file repeats each line in the next caption, as some automatic captions do. Each line was counted once.","note"));
+  const nm=R.names||[],nn=nm.reduce((t,x)=>t+x.n,0);
+  if(R.left>nn)k.push(el("p",`Left out: ${plural(R.left-nn,"sound")} in brackets.`,"soft"));
+  if(nn){const some=b=>nm.filter(x=>x.box===b).sort((x,y)=>y.n-x.n),show=L=>L.slice(0,12).map(x=>`${x.name} (${x.n})`).join(", ")+(L.length>12?` and ${L.length-12} more`:"");
+    k.push(el("p","Left out as speaker names, so not counted as words: "+[1,2].filter(b=>some(b).length).map(b=>`in box ${b}: ${show(some(b))}`).join("; ")
+      +`. If one of these is a word that is said in the recording, clear the tick at "Leave out [sounds in brackets] and speaker names" and check again.`,"note"))}
+  if(R.again.length){k.push(el("h2","Mistakes that repeat"));k.push(table(["Times","Captions","Corrected"],R.again.map(x=>[String(x.n),el("del",x.cap),el("ins",x.ref)])))}
+  k.push(el("h2",R.list.length?`Every difference (${R.list.length.toLocaleString("en")} ${R.list.length===1?"place":"places"})`:"No word differences"));
+  if(R.list.length){
+    const row=x=>{const c=document.createDocumentFragment();c.append(x.before?"… "+x.before+" ":"",x.ref?el("ins",x.ref):"",x.after?" "+x.after+" …":"");
+      return[x.time===null?"word "+x.word.toLocaleString("en"):clock(x.time),x.cap?el("del",x.cap):el("span","(nothing)","soft"),x.ref?el("ins",x.ref):el("span","(nothing)","soft"),c]};
+    k.push(table([R.list[0].time===null?"Place":"Time","Captions say","Corrected copy says","In the corrected copy"],R.list.slice(0,SHOW).map(row)));
+    if(R.list.length>SHOW)k.push(el("p",`The first ${SHOW} are shown. The download has all of them.`,"soft"));
+    const b=el("button","Download the list (CSV)");b.type="button";b.style.marginTop="1rem";
+    b.onclick=()=>{const h=URL.createObjectURL(new Blob([csv(R)],{type:"text/csv"})),d=el("a");d.href=h;d.download="caption-differences.csv";d.click();setTimeout(()=>URL.revokeObjectURL(h),9e3)};
+    k.push(b)}
+  o.replaceChildren(...k);
+}
+function run(){
+  const c=$("cap").value,r=$("ref").value;
+  $("out").replaceChildren(el("p","Comparing…","soft"));
+  setTimeout(()=>{try{draw(check(c,r,{mode:$("mode").value,skip:$("skip").checked}))}catch(e){say("The files could not be compared. Try a shorter part in box 2.")}},30);
+}
+/* The example must never be mixed with a real file. */
+function mine(id){
+  const other=id==="cap"?"ref":"cap";
+  const was=$(other).value===(other==="cap"?CAP:REF);if(was)$(other).value="";
+  if(!was&&!$(other).value&&$("gone"))return;
+  $("out").replaceChildren(...(was?[el("p",`The example was removed from the other box, so it cannot mix with your text. Add ${other==="cap"?"the captions in box 1":"the corrected copy in box 2"}, then press Check.`,"note")]:[]));
+  if(was)$("out").firstChild.id="gone";
+}
+async function load(id,file){
+  if(!file)return;
+  if(file.size>5e6)return say("That file is larger than 5 MB. Choose the caption file, not the video.");
+  const b=new Uint8Array(await file.arrayBuffer());let t;
+  const e=b[0]===0xFF&&b[1]===0xFE?"utf-16le":b[0]===0xFE&&b[1]===0xFF?"utf-16be":"utf-8";
+  try{t=new TextDecoder(e,{fatal:true}).decode(b)}catch{t=new TextDecoder("windows-1252").decode(b)}
+  if(t.includes("\0"))return say("That does not look like a caption file. Choose an SRT, VTT or text file.");
+  $(id).value=t;mine(id);
+  if($("cap").value.trim()&&$("ref").value.trim())run();
+  else say(id==="cap"?"Captions added. Now add the corrected copy in box 2.":"Corrected copy added. Now add the captions in box 1.");
+}
+for(const id of["cap","ref"]){
+  $(id).addEventListener("input",()=>mine(id));
+  $(id+"f").addEventListener("change",e=>load(id,e.target.files[0]));
+}
+$("go").onclick=run;
+$("mode").onchange=$("skip").onchange=()=>{if($("cap").value.trim()&&$("ref").value.trim())run()};
+$("clear").onclick=()=>{for(const i of["cap","ref"]){$(i).value="";$(i+"f").value=""}$("out").replaceChildren();$("cap").focus()};
+$("cap").value=CAP;$("ref").value=REF;draw(check(CAP,REF,{mode:"auto",skip:true}));
+</script>
+</body>
+</html>
